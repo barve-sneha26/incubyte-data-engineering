@@ -106,3 +106,72 @@ Snowflake-native SQL is preferred over introducing additional distributed proces
 Python will primarily support execution, testing and operational utilities rather than large-scale data transformation.
 
 The assessment implementation will demonstrate the pipeline using sample datasets, while the architecture is designed with production-scale processing in mind. Actual billion-record throughput would require performance and cost benchmarking. 
+
+
+
+## 8. Integration of Supplementary Country Datasets
+
+### 8.1 Source Data Overview
+
+In addition to the daily member profile and redemption feeds, three country-specific CSV datasets have been provided.
+
+These datasets are assumed to represent legacy member profiles requiring migration into the centralized processing pipeline.
+
+| Source | Records | Columns | Date Format |
+|---|---:|---:|---|
+| AUS.csv | 3 | 6 | YYYY-MM-DD |
+| IND.csv | 3 | 7 | M/D/YYYY |
+| USA.csv | 3 | 5 | MMDDYYYY with possible missing leading zeros |
+
+### 8.2 Data Quality Observations
+
+| Issue | Source | Resolution |
+|---|---|---|
+| Inconsistent column names | All | Map to standardized attributes |
+| Inconsistent date formats | All | Apply source-specific date parsing |
+| Invalid enrollment date | AUS | Reject and audit |
+| Missing DOB value | AUS | Retain as NULL |
+| Missing DOB column | USA | Populate NULL |
+| Missing leading zeros in dates | USA | Apply zero-padding before parsing |
+| Overlapping member identifiers | All | Namespace legacy identifiers |
+| Missing country attribute | All | Derive country from source dataset |
+| Additional member category attribute | IND | Preserve as an optional attribute |
+| Duplicate member names across sources | AUS, USA | Flag for investigation |
+
+### 8.3 Identity Management
+
+The legacy datasets contain overlapping member identifiers. Therefore, these identifiers cannot be assumed to be globally unique.
+
+To prevent identifier collisions, legacy member IDs will be namespaced using their original source system.
+
+Examples:
+
+- AUS.csv
+- IND.csv
+- USA.csv
+
+The original identifiers will be retained for traceability.
+
+The namespace represents the original source system and must remain unchanged even if a member subsequently changes country.
+
+A production implementation would require a master identity mapping to reconcile legacy identifiers with global membership identifiers.
+
+### 8.4 Processing Strategy
+
+1. Upload country-specific CSV files to the internal Snowflake stage.
+2. Load each dataset into its corresponding raw table.
+3. Apply source-specific schema mappings and date standardization.
+4. Integrate standardized records into the common member processing pipeline.
+5. Apply mandatory field and business rule validations.
+6. Capture invalid records in the audit layer.
+7. Populate staging and country-specific target tables.
+
+### 8.5 Limitations and Assumptions
+
+- The assessment does not explicitly define the relationship between the country CSV files and the daily member profile feed.
+- The CSV files are treated as supplementary legacy datasets.
+- Indian dates are interpreted using month/day/year format.
+- USA dates are interpreted as MMDDYYYY with omitted leading zeros where applicable.
+- Legacy and daily-feed identities cannot be reconciled without an authoritative identity mapping.
+- Missing optional attributes will remain NULL rather than being populated with fabricated values.
+- Duplicate names will be reported as a data quality issue but will not automatically trigger member consolidation.
