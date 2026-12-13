@@ -1,0 +1,161 @@
+USE DATABASE INCUBYTE_DB;
+USE SCHEMA STAGING;
+USE WAREHOUSE INCUBYTE_WH;
+
+CREATE OR REPLACE VIEW VW_LEGACY_MEMBER_STANDARDIZED AS
+
+-- Australia
+SELECT
+    'D' AS RECORD_TYPE,
+    MEMBER_NAME,
+    'AUS_' || UNIQUE_ID AS MEMBER_ID,
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(DATE_OF_ENROLLMENT, 'YYYY-MM-DD'),
+            'YYYYMMDD'
+        ),
+        DATE_OF_ENROLLMENT
+    ) AS ENROLLMENT_DATE,
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(DATE_OF_FLIGHT, 'YYYY-MM-DD'),
+            'YYYYMMDD'
+        ),
+        DATE_OF_FLIGHT
+    ) AS LAST_FLIGHT_DATE,
+
+    TIER_TYPE AS TIER_CODE,
+    NULL::VARCHAR AS AGENT_NAME,
+    NULL::VARCHAR AS STATE,
+    'AUS' AS COUNTRY,
+    NULL::VARCHAR AS POST_CODE,
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(DATE_OF_BIRTH, 'YYYY-MM-DD'),
+            'MMDDYYYY'
+        ),
+        DATE_OF_BIRTH
+    ) AS DOB,
+
+    NULL::VARCHAR AS IS_ACTIVE,
+    NULL::VARCHAR AS MEMBER_CATEGORY,
+    UNIQUE_ID AS ORIGINAL_MEMBER_ID,
+    'LEGACY_AUS' AS SOURCE_SYSTEM,
+
+    SOURCE_FILE_NAME,
+    SOURCE_FILE_ROW_NUMBER,
+    LOAD_TIMESTAMP
+
+FROM INCUBYTE_DB.RAW.RAW_MEMBER_AUS
+
+UNION ALL
+
+-- India
+SELECT
+    'D',
+    NAME,
+    'IND_' || ID,
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(ENROLLMENT_DATE, 'MM/DD/YYYY'),
+            'YYYYMMDD'
+        ),
+        ENROLLMENT_DATE
+    ),
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(FLIGHT_DATE, 'MM/DD/YYYY'),
+            'YYYYMMDD'
+        ),
+        FLIGHT_DATE
+    ),
+
+    TIER_CODE,
+    NULL,
+    NULL,
+    'IND',
+    NULL,
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(DOB, 'MM/DD/YYYY'),
+            'MMDDYYYY'
+        ),
+        DOB
+    ),
+
+    NULL,
+    INDIVIDUAL_OR_CORPORATE,
+    ID,
+    'LEGACY_IND',
+
+    SOURCE_FILE_NAME,
+    SOURCE_FILE_ROW_NUMBER,
+    LOAD_TIMESTAMP
+
+FROM INCUBYTE_DB.RAW.RAW_MEMBER_IND
+
+UNION ALL
+
+-- United States
+SELECT
+    'D',
+    NAME,
+    'USA_' || ID,
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(
+                LPAD(ENROLLMENT_DATE, 8, '0'),
+                'MMDDYYYY'
+            ),
+            'YYYYMMDD'
+        ),
+        ENROLLMENT_DATE
+    ),
+
+    COALESCE(
+        TO_CHAR(
+            TRY_TO_DATE(
+                LPAD(FLIGHT_DATE, 8, '0'),
+                'MMDDYYYY'
+            ),
+            'YYYYMMDD'
+        ),
+        FLIGHT_DATE
+    ),
+
+    TIER_CODE,
+    NULL,
+    NULL,
+    'USA',
+    NULL,
+    NULL,
+    NULL,
+    NULL,
+    ID,
+    'LEGACY_USA',
+
+    SOURCE_FILE_NAME,
+    SOURCE_FILE_ROW_NUMBER,
+    LOAD_TIMESTAMP
+
+FROM INCUBYTE_DB.RAW.RAW_MEMBER_USA;
+
+
+
+SELECT
+    MEMBER_ID,
+    MEMBER_NAME,
+    ENROLLMENT_DATE,
+    LAST_FLIGHT_DATE,
+    DOB,
+    COUNTRY,
+    MEMBER_CATEGORY
+FROM INCUBYTE_DB.STAGING.VW_LEGACY_MEMBER_STANDARDIZED
+ORDER BY MEMBER_ID;

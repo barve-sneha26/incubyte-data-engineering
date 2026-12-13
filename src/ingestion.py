@@ -47,9 +47,21 @@ def ingest_source_files():
             "json",
         )
 
+        upload_files(
+            conn,
+            BASE_DIR / "data",
+            "INCUBYTE_DB.RAW.COUNTRY_CSV_STAGE",
+            "csv",
+        )
+
         execute_sql_file(
             conn,
             BASE_DIR / "sql" / "01_raw_ingestion.sql",
+        )
+
+        execute_sql_file(
+            conn,
+            BASE_DIR / "sql" / "01_legacy_raw_ingestion.sql",
         )
 
     print("Raw ingestion completed successfully.") 
